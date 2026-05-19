@@ -1,0 +1,88 @@
+{
+  "info": {
+    "name": "LuxeCart Product Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gatewayUrl", "value": "http://localhost:8080" },
+    { "key": "productServiceUrl", "value": "http://localhost:8083" },
+    { "key": "adminToken", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "categoryId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/categories"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products (Public)",
+      "item": [
+        {
+          "name": "List Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gatewayUrl}}/api/v1/products?page=0&size=10&sort=createdAt,desc",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "v1", "products"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" },
+                { "key": "sort", "value": "createdAt,desc" },
+                { "key": "minPrice", "value": "100", "disabled": true },
+                { "key": "maxPrice", "value": "50000", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Products",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/products/search?q=watch"
+          }
+        },
+        {
+          "name": "Featured Products",
+          "request": { "method": "GET", "url": "{{gatewayUrl}}/api/v1/products/featured" }
+        },
+        {
+          "name": "Get Product By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/products/{{productId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products (Admin)",
+      "item": [
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Royal Oak Chronograph\",\n  \"brand\": \"LuxeCart Atelier\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"price\": 24999.00,\n  \"stockQuantity\": 10,\n  \"sku\": \"LC-WATCH-001\",\n  \"featured\": true\n}"
+            },
+            "url": "{{gatewayUrl}}/api/v1/products"
+          }
+        }
+      ]
+    }
+  ]
+}

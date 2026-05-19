@@ -1,0 +1,25 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:luxecart_auth}
+    username: ${DB_USERNAME:luxecart}
+    password: ${DB_PASSWORD:luxecart}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+luxecart:
+  jwt:
+    secret: ${JWT_SECRET:luxecart-dev-secret-key-change-in-production-min-256-bits-long-enough}
+    issuer: luxecart-auth-service
+    access-token-expiration-ms: 900000
+    refresh-token-expiration-ms: 604800000
+  auth:
+    password-reset-expiration-ms: 3600000
+
+springdoc:
+  swagger-ui:
+    enabled: true

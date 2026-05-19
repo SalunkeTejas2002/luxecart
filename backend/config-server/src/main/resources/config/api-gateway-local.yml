@@ -1,0 +1,6 @@
+# Profile-specific overrides when running api-gateway locally with SPRING_PROFILES_ACTIVE=local
+
+luxecart:
+  gateway:
+    rate-limit:
+      enabled: false

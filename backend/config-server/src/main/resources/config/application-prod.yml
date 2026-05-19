@@ -1,0 +1,21 @@
+# Shared production profile (spring.profiles.active=prod)
+
+logging:
+  level:
+    root: WARN
+    com.luxecart: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+
+spring:
+  jpa:
+    show-sql: false

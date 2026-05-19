@@ -1,0 +1,116 @@
+# Production-oriented compose template — customize images, secrets, and scaling before use.
+# Usage: docker compose -f docker/compose/docker-compose.prod.yml --env-file .env up -d
+
+name: luxecart-prod
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-luxecart_auth}
+    volumes:
+      - luxecart-postgres-prod:/var/lib/postgresql/data
+      - ../postgres/init-databases.sql:/docker-entrypoint-initdb.d/02-init-databases.sql:ro
+    networks:
+      - luxecart-prod
+    # ports: omit in prod — internal network only
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - luxecart-redis-prod:/data
+    networks:
+      - luxecart-prod
+
+  discovery-server:
+    build:
+      context: ../../backend
+      dockerfile: discovery-server/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,docker
+      EUREKA_HOSTNAME: discovery-server
+    networks:
+      - luxecart-prod
+
+  config-server:
+    build:
+      context: ../../backend
+      dockerfile: config-server/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,docker
+      EUREKA_HOST: discovery-server
+    depends_on:
+      - discovery-server
+    networks:
+      - luxecart-prod
+
+  api-gateway:
+    build:
+      context: ../../backend
+      dockerfile: api-gateway/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,docker
+      EUREKA_HOST: discovery-server
+      CONFIG_SERVER_HOST: config-server
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      - config-server
+    networks:
+      - luxecart-prod
+
+  auth-service:
+    build:
+      context: ../../backend
+      dockerfile: auth-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,docker
+      EUREKA_HOST: discovery-server
+      CONFIG_SERVER_HOST: config-server
+      DB_HOST: postgres
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      - postgres
+      - config-server
+    networks:
+      - luxecart-prod
+
+  product-service:
+    build:
+      context: ../../backend
+      dockerfile: product-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,docker
+      EUREKA_HOST: discovery-server
+      CONFIG_SERVER_HOST: config-server
+      DB_HOST: postgres
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: redis
+    depends_on:
+      - postgres
+      - redis
+      - config-server
+    networks:
+      - luxecart-prod
+
+volumes:
+  luxecart-postgres-prod:
+  luxecart-redis-prod:
+
+networks:
+  luxecart-prod:
+    driver: bridge

@@ -1,0 +1,14 @@
+# Shared dev profile (spring.profiles.active=dev)
+
+logging:
+  level:
+    root: INFO
+    com.luxecart: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: WARN
+
+management:
+  endpoint:
+    health:
+      show-details: always

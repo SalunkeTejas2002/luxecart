@@ -1,0 +1,183 @@
+# LuxeCart full local dev stack
+name: luxecart-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: luxecart-postgres
+    environment:
+      POSTGRES_USER: luxecart
+      POSTGRES_PASSWORD: luxecart
+      POSTGRES_DB: luxecart_auth
+    ports:
+      - "5432:5432"
+    volumes:
+      - luxecart-postgres-data:/var/lib/postgresql/data
+      - ../postgres/init-databases.sql:/docker-entrypoint-initdb.d/02-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U luxecart -d luxecart_auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - luxecart-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: luxecart-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - luxecart-network
+
+  discovery-server:
+    build:
+      context: ../../backend
+      dockerfile: discovery-server/Dockerfile
+    container_name: luxecart-discovery-server
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_HOSTNAME: discovery-server
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - luxecart-network
+
+  config-server:
+    build:
+      context: ../../backend
+      dockerfile: config-server/Dockerfile
+    container_name: luxecart-config-server
+    ports:
+      - "8888:8888"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_HOST: discovery-server
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8888/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 50s
+    networks:
+      - luxecart-network
+
+  api-gateway:
+    build:
+      context: ../../backend
+      dockerfile: api-gateway/Dockerfile
+    container_name: luxecart-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_HOST: config-server
+      CONFIG_SERVER_PORT: 8888
+      EUREKA_HOST: discovery-server
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - luxecart-network
+
+  auth-service:
+    build:
+      context: ../../backend
+      dockerfile: auth-service/Dockerfile
+    container_name: luxecart-auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_HOST: config-server
+      CONFIG_SERVER_PORT: 8888
+      EUREKA_HOST: discovery-server
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: luxecart_auth
+      DB_USERNAME: luxecart
+      DB_PASSWORD: luxecart
+      JWT_SECRET: luxecart-docker-jwt-secret-key-minimum-256-bits-required-for-hs256-algorithm
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks:
+      - luxecart-network
+
+  product-service:
+    build:
+      context: ../../backend
+      dockerfile: product-service/Dockerfile
+    container_name: luxecart-product-service
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_HOST: config-server
+      CONFIG_SERVER_PORT: 8888
+      EUREKA_HOST: discovery-server
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: luxecart_product
+      DB_USERNAME: luxecart
+      DB_PASSWORD: luxecart
+      REDIS_HOST: redis
+      JWT_SECRET: luxecart-docker-jwt-secret-key-minimum-256-bits-required-for-hs256-algorithm
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks:
+      - luxecart-network
+
+networks:
+  luxecart-network:
+    driver: bridge
+
+volumes:
+  luxecart-postgres-data:

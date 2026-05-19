@@ -1,0 +1,69 @@
+# --- OS & editors ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json.example
+*.sublime-*
+
+# --- Secrets (never commit) ---
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.p12
+secrets/
+**/application-local.yml
+**/application-secrets.yml
+
+# --- Logs & temp ---
+logs/
+*.log
+tmp/
+temp/
+.cache/
+
+# --- Java / Maven (backend) ---
+backend/**/target/
+backend/.mvn/wrapper/maven-wrapper.jar.bak
+*.class
+*.jar
+!backend/.mvn/wrapper/maven-wrapper.jar
+hs_err_pid*
+
+# --- Node / Frontend ---
+frontend/**/node_modules/
+frontend/**/dist/
+frontend/**/.vite/
+frontend/**/coverage/
+frontend/**/.eslintcache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Docker ---
+docker/**/*.env
+
+# --- Build artifacts ---
+*.war
+*.ear
+build/
+out/
+
+# --- Test & coverage ---
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+
+# --- Misc ---
+*.orig
+*.bak
+.terraform/
+*.tfstate*

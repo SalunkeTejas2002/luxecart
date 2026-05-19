@@ -1,0 +1,75 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: optional:configserver:http://${CONFIG_SERVER_HOST:localhost}:${CONFIG_SERVER_PORT:8888}
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 3000
+        response-timeout: 30s
+      # Fallback routes when Config Server is not running (local dev)
+      routes:
+        - id: auth-service-local
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/v1/auth/**
+        - id: product-service-local
+          uri: lb://product-service
+          predicates:
+            - Path=/api/v1/products/**, /api/v1/categories/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://${EUREKA_HOST:localhost}:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+    gateway:
+      enabled: true
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.luxecart.gateway: DEBUG
+
+# Local fallback when Config Server is unavailable
+luxecart:
+  gateway:
+    cors:
+      allowed-origins:
+        - http://localhost:5173
+        - http://localhost:3000
+    security:
+      jwt-enabled: false
+      public-paths:
+        - /actuator/**
+        - /fallback/**
+        - /api/v1/auth/**
+        - /api/v1/products/**
+        - /api/v1/categories/**
+    rate-limit:
+      enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration
